@@ -1,0 +1,32 @@
+name: Gemini Quota Check
+
+on:
+  schedule:
+    - cron: '0 */2 * * *'
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verificar cota Gemini
+        id: check
+        run: bash check-gemini/check-gemini.sh
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+
+      - name: Notificar Discord - Sucesso
+        if: success()
+        run: |
+          curl -s -H "Content-Type: application/json" \
+            -d '{"content": "✅ **Gemini API** — Cota **ATIVA**! O gemini-3.1-pro respondeu com sucesso."}' \
+            ${{ secrets.DISCORD_WEBHOOK_URL }}
+
+      - name: Notificar Discord - Falha
+        if: failure()
+        run: |
+          curl -s -H "Content-Type: application/json" \
+            -d '{"content": "❌ **Gemini API** — Cota **INATIVA** ou erro na requisição. Verifique API key e billing."}' \
+            ${{ secrets.DISCORD_WEBHOOK_URL }}
